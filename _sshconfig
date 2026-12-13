@@ -1,4 +1,5 @@
 # ~/.ssh/config
+# user level configuration file
 # Mac settings:
 # https://developer.apple.com/library/archive/technotes/tn2449/_index.html
 Host *
@@ -8,7 +9,7 @@ Host *
   Preferredauthentications publickey
   IdentityFile ~/.ssh/id_rsa
 
-# public GitHub
+# GitHub
 Host github.com
   Preferredauthentications publickey
   IdentityFile ~/.ssh/id_rsa_github

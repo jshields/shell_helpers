@@ -294,6 +294,7 @@ shutdown --poweroff now
 sudo bootctl
 sudo pacman -S sbctl
 sbctl status
+sbctl verify
 
 
 
