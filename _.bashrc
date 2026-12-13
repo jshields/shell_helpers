@@ -12,7 +12,7 @@ alias xpaste='xclip -selection clipboard -o'
 alias reader='xpaste | espeak'
 alias commandlist='compgen -A function -abck'
 
-alias tf='terraform'
+# alias tf='terraform'
 
 alias 'count-dirs-here'='ls -l . | grep -c ^d'
 alias 'count-files-here'='ls -al | grep ^[-] | wc -l'
@@ -29,6 +29,9 @@ alias 'git-show-files'='git show --pretty="" --name-status'
 # rebase:
 # git fetch origin
 # git rebase -i origin/dev
+# Set upstream by default, creating a remote branch when pushing for the first time,
+# i.e.: git push --set-upstream origin task/...
+# git config push.autoSetupRemote true
 
 alias 'gh-myprs'='gh pr list --author "@me"'
 
