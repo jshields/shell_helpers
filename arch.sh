@@ -285,6 +285,10 @@ shutdown --poweroff now
 
 
 
+# Generate missing locale files
+sudo sed -i 's/#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+sudo locale-gen
+
 
 # ----
 # Enabling Secure Boot:

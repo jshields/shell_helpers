@@ -13,6 +13,9 @@ precmd() { vcs_info }
 # Format the vcs_info_msg_0_ variable
 zstyle ':vcs_info:git:*' formats '(%b)'
 
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+
 # https://zsh.sourceforge.io/Doc/Release/Prompt-Expansion.html
 setopt PROMPT_SUBST
 # PROMPT='%F{red}$%f '
