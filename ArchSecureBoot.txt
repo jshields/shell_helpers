@@ -1,0 +1,84 @@
+Generated with Gemini. Caution: Doing this wrong will make system not boot. Verify commands before running.
+
+Arch does not ship an official shim package (requiring third-party binaries from the AUR), whereas sbctl is in the official Arch repositories and automatically re-signs your kernel and bootloader via a pacman hook whenever they update. Keeping --removable is also the right call here—many MSI motherboards aggressively clear or ignore custom NVRAM boot entries, so booting from the fallback path (EFI/BOOT/BOOTX64.EFI) avoids that firmware quirk entirely.
+
+How to Set Up Secure Boot with GRUB (--removable) and sbctl
+
+1. Install sbctl: Install the key manager from the official repositories
+:bash
+sudo pacman -S sbctl
+
+2. Reinstall GRUB for Secure Boot: Because GRUB normally loads external modules dynamically at boot—which Secure Boot blocks unless shim handles verification—reinstall GRUB with --disable-shim-lock and the tpm module included (replace /boot with /efi if your ESP is mounted there)
+:bash
+sudo grub-install --target=x86_64-efi --efi-directory=/boot --removable --modules="tpm" --disable-shim-lock
+
+3. Enter Setup Mode in your MSI BIOS: Reboot into your UEFI settings, go to Settings > Security > Secure Boot, ensure Secure Boot is disabled, change Secure Boot Mode from Standard to Custom, and select Delete All Secure Boot Variables (or clear keys). Save and boot back into Arch.
+4. Create and enroll your keys: Verify Setup Mode is active (sbctl status), generate your key pair, and enroll it along with Microsoft's keys (the -m flag prevents bricking GPU/hardware Option ROMs and keeps Windows dual-boot working)
+:bash
+sudo sbctl create-keys
+sudo sbctl enroll-keys -m -f
+
+5. Sign your bootloader and kernel: Check what sbctl detects (sudo sbctl verify) and sign both your fallback GRUB binary and your Linux kernel with -s so sbctl remembers to auto-sign them during future updates
+:bash
+sudo sbctl sign -s /boot/EFI/BOOT/BOOTX64.EFI
+sudo sbctl sign -s /boot/vmlinuz-linux
+
+6. Enable Secure Boot: Reboot into your MSI BIOS, switch Secure Boot to Enabled, and boot into Arch. Run sbctl status to confirm Secure Boot is active.
+
+Two Important Caveats
+
+• GRUB package updates: While sbctl's pacman hook automatically re-signs BOOTX64.EFI and vmlinuz-linux when packages update, running pacman -Syu does not automatically re-run grub-install. Whenever the grub package receives a major update, re-run the grub-install command from Step 2 followed by sudo sbctl sign-all.
+• Encrypted /boot or LUKS: If you use full-disk encryption with an encrypted /boot partition, you will also need to include your encryption modules (like cryptodisk and luks) inside the --modules="..." flag during grub-install.
+
+
+Firmware:       ‼ Your firmware has known quirks
+                - FQ0001: Defaults to executing on Secure Boot policy violation (CRITICAL)
+https://github.com/Foxboron/sbctl/wiki/FQ0001
+https://us.msi.com/blog/statement-on-secure-boot
+
+
+
+
+https://wiki.archlinux.org/title/GRUB#Secure_Boot_support
+https://wiki.archlinux.org/title/Unified_Extensible_Firmware_Interface/Secure_Boot
+https://www.gnu.org/software/grub/manual/grub/html_node/UEFI-secure-boot-and-shim.html
+
+https://wiki.gentoo.org/wiki/Secure_Boot/GRUB
+
+https://superuser.com/questions/1756758/what-does-grub-installs-removable-flag-do
+https://itsfoss.community/t/setting-up-secure-boot-in-arch-based-distributions/11490/20?page=2
+
+
+Regarding pacman hook to update keys:
+
+If I use this setup, then grub updates, but I forget to re-run grub-install, what happens?
+Your system will continue to boot normally without any errors,
+because updating the grub package in Arch Linux only updates the files in /usr/lib/grub/ and /usr/bin/, leaving your existing, signed BOOTX64.EFI binary on the EFI partition completely untouched.
+Because BOOTX64.EFI is not overwritten during pacman -Syu, its valid signature remains intact, and Secure Boot will happily load it.
+
+What Actually Happens
+
+• Immediate aftermath: Nothing breaks. You simply stay on the older compiled bootloader binary on your EFI System Partition while your system utilities (grub-mkconfig, etc.) are on the newer version.
+• When a problem can occur: If pacman -Syu runs grub-mkconfig (or you run it manually) and the newer grub.cfg introduces a brand-new command or syntax that your older BOOTX64.EFI binary does not understand, GRUB might throw an "unknown command" error at boot—though this is rare for minor updates.
+• Security updates: Any security patches or bug fixes included in the grub update won't actually take effect on your bootloader until you re-run grub-install and sbctl sign-all.
+
+How to Automate This (Optional)
+
+If you want to ensure you never forget, you can create a custom pacman hook at /etc/pacman.d/hooks/99-grub-secureboot.hook that automatically runs grub-install and re-signs the binary whenever the grub package is upgraded:
+ini
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = grub
+
+[Action]
+Description = Reinstalling and signing GRUB for Secure Boot...
+When = PostTransaction
+Exec = /bin/sh -c '/usr/bin/grub-install --target=x86_64-efi --efi-directory=/boot --removable --modules="tpm" --disable-shim-lock && /usr/bin/sbctl sign-all'
+Use code with caution.
+(Make sure /boot matches your actual ESP mount point and that the 99- prefix ensures it runs after sbctl's own hook.)
+
+Confirm efi-directory before running,
+
+^ remember to update the modules argument if using disk encryption

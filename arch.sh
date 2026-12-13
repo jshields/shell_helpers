@@ -283,6 +283,20 @@ arch-chroot /mnt
 reboot
 shutdown --poweroff now
 
+
+
+
+# ----
+# Enabling Secure Boot:
+# --removable puts the EFI binary at the fallback path like EFI/BOOT/bootx64.efi rather than registering a custom NVRAM entry.
+# not done yet, see ArchSecureBoot.txt
+# Checking Secure Boot status:
+sudo bootctl
+sudo pacman -S sbctl
+sbctl status
+
+
+
 # ----------------------
 # Nvidia drivers caveats - no longer needed with AMD card
 
